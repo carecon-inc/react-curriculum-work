@@ -66,9 +66,9 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body className="bg-gray-50 text-gray-900">
-        <div className="flex flex-col min-h-[120vh]">
+        <div className="flex flex-col min-h-screen">
           <Header />
-          <main className="flex-grow pb-16">{children}</main>
+          <main className="flex-1">{children}</main>
           <Footer />
         </div>
       </body>
