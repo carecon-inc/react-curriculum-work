@@ -127,11 +127,12 @@ export default function TaskCard({
       className="cursor-pointer select-none bg-white border border-gray-200 hover:border-sky-300 rounded-lg p-3 shadow-sm hover:shadow transition-all space-y-2 text-xs text-left outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
     >
       {/* 1. タイトル */}
-      <div className="flex items-center gap-1.5 font-medium text-sm text-gray-900">
-        <FileText className="w-4 h-4 text-gray-400 shrink-0" />
-        <span>{task.title}</span>
+      <div className="flex min-w-0 items-start gap-1.5 font-medium text-sm text-gray-900">
+        <FileText className="w-4 h-4 text-gray-400 shrink-0 mt-0.5" />
+        <span className="min-w-0 flex-1 line-clamp-2 break-words">
+          {task.title}
+        </span>
       </div>
-
       {/* 2. カテゴリ（複数すべて表示） */}
       {displayCategories.length > 0 && (
         <div className="pl-5 flex flex-wrap gap-1.5">
@@ -151,7 +152,9 @@ export default function TaskCard({
         {task.targetDate && (
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-            <span className="w-12 shrink-0 text-blue-500 font-medium">実施日:</span>
+            <span className="w-12 shrink-0 text-blue-500 font-medium">
+              実施日:
+            </span>
             <span className="text-gray-700">
               {new Date(task.targetDate)
                 .toLocaleDateString("ja-JP", {
@@ -167,7 +170,9 @@ export default function TaskCard({
         {task.dueDate && (
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-            <span className="w-12 shrink-0 text-gray-400 font-medium">期日:</span>
+            <span className="w-12 shrink-0 text-gray-400 font-medium">
+              期日:
+            </span>
             <span className="text-gray-700">
               {new Date(task.dueDate)
                 .toLocaleDateString("ja-JP", {

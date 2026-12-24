@@ -193,6 +193,16 @@ export async function updateTaskAction(
 
   try {
     const updatedTask = await prisma.$transaction(async (tx) => {
+      const existingTask = await tx.task.findFirst({
+        where: { id: taskId, projectId },
+        select: { id: true },
+      });
+      if (!existingTask) {
+        throw new Error(
+          "指定されたプロジェクト内に該当タスクが見つかりません。",
+        );
+      }
+
       await tx.task.update({
         where: { id: taskId },
         data: {
@@ -232,6 +242,16 @@ export async function deleteTaskAction(projectId: number, taskId: number) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      const existingTask = await tx.task.findFirst({
+        where: { id: taskId, projectId },
+        select: { id: true },
+      });
+      if (!existingTask) {
+        throw new Error(
+          "指定されたプロジェクト内に該当タスクが見つかりません。",
+        );
+      }
+
       await tx.taskCategory.deleteMany({
         where: { taskId },
       });

@@ -16,6 +16,7 @@ import CompletedModal from "./completed-modal";
 interface TaskViewProps {
   project: any;
   tasks: any[];
+  allTasks?: any[];
   initialSearchQuery?: string;
 }
 
@@ -107,10 +108,18 @@ function mergeTaskWithCategories(
             })),
   };
 }
+function upsertTaskById(list: any[], nextTask: any): any[] {
+  const exists = list.some((item) => item.id === nextTask.id);
+  if (!exists) {
+    return [nextTask, ...list];
+  }
+  return list.map((item) => (item.id === nextTask.id ? nextTask : item));
+}
 
 export default function TaskView({
   project,
   tasks = [],
+  allTasks,
   initialSearchQuery = "",
 }: TaskViewProps) {
   const router = useRouter();
@@ -119,6 +128,10 @@ export default function TaskView({
 
   const [items, setItems] = useState<any[]>(tasks);
   // 検索キーワードを検索バーの初期値として設定
+  const [projectAllTasks, setProjectAllTasks] = useState<any[]>(
+    allTasks ?? tasks,
+  );
+
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery);
   const debouncedSearchQuery = useDebouncedValue(
     searchQuery,
@@ -134,14 +147,16 @@ export default function TaskView({
     isOpen: false,
     advice: "",
   });
-
   // 初回レンダリング時の不要な URL 更新を回避するフラグ
   const isFirstRenderRef = useRef(true);
 
   useEffect(() => {
     setItems(tasks);
   }, [tasks]);
-
+  // サーバーから渡される全件タスクの更新に追従させる
+  useEffect(() => {
+    setProjectAllTasks(allTasks ?? tasks);
+  }, [allTasks, tasks]);
   // ページ遷移やリロードで initialSearchQuery が変わった場合に検索バーへ反映
   useEffect(() => {
     setSearchQuery(initialSearchQuery ?? "");
@@ -196,17 +211,16 @@ export default function TaskView({
 
   // DONE への遷移時のみチェックする関数
   const checkTransitionToDoneAndOpenModal = async (
-    nextTasks: any[],
+    nextAllTasks: any[],
     prevStatus: string | undefined,
     nextStatus: string | undefined,
   ) => {
     // すでに DONE だった場合は発火させない
     if (prevStatus === "DONE" || nextStatus !== "DONE") return;
-
     // もし「全タスク完了時のみ」という条件も残す場合（不要ならこの3行は削除）
-    const hasTasks = nextTasks.length > 0;
+    const hasTasks = nextAllTasks.length > 0;
     const allDone =
-      hasTasks && nextTasks.every((item: any) => item.status === "DONE");
+      hasTasks && nextAllTasks.every((item: any) => item.status === "DONE");
     if (!allDone) return;
 
     const result = await getCompletionAdviceAction();
@@ -268,8 +282,11 @@ export default function TaskView({
         prev && prev.id === originalTask.id ? mergedTask : prev,
       );
 
+      const nextAllTasks = upsertTaskById(projectAllTasks, mergedTask);
+      setProjectAllTasks(nextAllTasks);
+
       await checkTransitionToDoneAndOpenModal(
-        nextItems,
+        nextAllTasks,
         prevStatus,
         mergedTask.status,
       );
@@ -280,6 +297,7 @@ export default function TaskView({
     const projectId = Number(project?.id);
     await deleteTaskAction(projectId, Number(target.id));
     setItems((prev) => prev.filter((item) => item.id !== target.id));
+    setProjectAllTasks((prev) => prev.filter((item) => item.id !== target.id));
   };
 
   const handleDownloadCsv = async () => {

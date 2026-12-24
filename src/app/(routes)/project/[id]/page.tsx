@@ -8,6 +8,7 @@ interface PageProps {
   searchParams?: Promise<{ q?: string; search?: string }>;
 }
 
+
 export default async function ProjectDetailPage({
   params,
   searchParams,
@@ -35,16 +36,10 @@ export default async function ProjectDetailPage({
     ""
   ).trim();
 
-  const tasks = await prisma.task.findMany({
+// 検索条件付きの取得とは別に、完了判定用にプロジェクト全件のタスクを取得
+const allTasks = await prisma.task.findMany({
     where: {
       projectId: parsedId,
-      ...(query
-        ? {
-            title: {
-              contains: query,
-            },
-          }
-        : {}),
     },
     include: {
       taskCategories: {
@@ -56,7 +51,14 @@ export default async function ProjectDetailPage({
     orderBy: { createdAt: "desc" },
   });
 
+  // 検索ワードがある場合は全件から絞り込み（DB側で絞り込みたい場合は query 有無で分岐してもOK）
+  const tasks = query
+    ? allTasks.filter((task) =>
+        String(task.title ?? "").toLowerCase().includes(query.toLowerCase()),
+      )
+    : allTasks;
+
   return (
-    <TaskView project={project} tasks={tasks} initialSearchQuery={query} />
+    <TaskView project={project} tasks={tasks} allTasks={allTasks} initialSearchQuery={query} />
   );
 }
